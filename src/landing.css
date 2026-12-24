@@ -169,9 +169,6 @@ p {
   background: none;
   color: var(--accent);
 }
-.examples .capture {
-  z-index: 1;
-}
 footer {
   border-top: 1px solid var(--line);
 }

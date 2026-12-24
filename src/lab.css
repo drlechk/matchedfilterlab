@@ -166,6 +166,37 @@ summary,
   width: 16px;
   border-top: 2px solid;
 }
+.codeword {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0 6px;
+  gap: 3px;
+  font:
+    600 12px/22px Mono,
+    monospace;
+}
+.codeword.aligned {
+  flex-wrap: nowrap;
+  gap: 0;
+  padding-right: 0;
+}
+.codeword span {
+  text-align: center;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  cursor: crosshair;
+}
+.codeword.aligned span {
+  flex: none;
+  padding: 0;
+  border-inline: 1px solid var(--panel);
+}
+.codeword span[data-active="true"] {
+  background: color-mix(in srgb, currentColor 23%, transparent);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.codeword,
 .plot {
   margin: 0 14px 6px;
 }
@@ -389,6 +420,7 @@ article h3 {
     padding: 8px 4px;
     white-space: nowrap;
   }
+  .codeword,
   .plot {
     margin-inline: 6px;
   }
@@ -532,5 +564,61 @@ article p + p {
   .stack .plot,
   .stack .plot > svg {
     height: clamp(115px, 15.8vh, 142px) !important;
+  }
+}
+a.brand {
+  color: var(--text);
+}
+a.brand:hover {
+  color: var(--accent);
+  background: none;
+}
+@media (max-width: 570px) {
+  .transmitter .heading .toggle:first-of-type {
+    order: 5;
+  }
+  .transmitter .legend {
+    flex-basis: auto;
+    margin-right: auto;
+  }
+}
+.controls select {
+  font: 500 12px Mono;
+  width: auto;
+  margin: 0;
+  padding: 7px;
+}
+.controls input:disabled {
+  cursor: default;
+}
+.controls .row .primary {
+  min-width: 90px;
+}
+.controls .row button {
+  white-space: nowrap;
+}
+.controls .range {
+  gap: 7px;
+}
+@media (min-width: 1071px) and (max-height: 900px) {
+  .controls {
+    padding: 10px 16px;
+  }
+  .controls .row {
+    margin-bottom: 6px;
+  }
+  .stack:has(.controls) .plot,
+  .stack:has(.controls) .plot > svg {
+    height: clamp(105px, 14.4vh, 128px) !important;
+  }
+}
+@media (max-width: 570px) {
+  .controls .row b {
+    flex-basis: calc(100% - 40px);
+    margin: 4px 0 0;
+  }
+  .stack:has(.controls) .plot,
+  .stack:has(.controls) .plot > svg {
+    height: 124px !important;
   }
 }

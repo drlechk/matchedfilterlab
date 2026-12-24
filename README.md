@@ -15,12 +15,16 @@ Die Startseite selbst ist die Online-Einstiegsseite. Sie zeigt eine interaktive 
 | Ansicht | Was sich untersuchen lässt |
 | --- | --- |
 | Signalweg | Sendevorlage, verzögertes Echo, Störung, Empfang und Filterantwort auf einer gemeinsamen Zeitachse. Der Cursor zeigt Werte desselben Index. Die Lupe vergrößert jeweils Vorlage, Echo und Peak mit eigenen Achsenausschnitten. |
-| Faltung | Impulsantwort, verschobene Gewichtung, punktweise Produkte und Summe. Den Index mit Pfeilen oder Regler ändern, auf ein unteres Diagramm klicken oder die Folge abspielen. Die aufklappbare Tabelle enthält alle Summanden. |
+| Faltung | Impulsantwort, verschobene Gewichtung, punktweise Produkte und Summe. Mit **Start** baut sich die Ausgangskurve Wert für Wert auf. Tempo wählen, pausieren und den Index mit Pfeilen, Regler oder Klick in die Faltungssumme ändern. Der kreisförmige Pfeil in der Wiedergabe leert den Ausgang. Die aufklappbare Tabelle enthält alle Summanden. |
 | Spektren | Zweiseitige FFT von Vorlage, Filter, Aufnahme, Rauschen und Ausgang. Zwischen linearem Betrag und relativen dB wechseln. |
 | Codevergleich | Normierte aperiodische Autokorrelation, Nebenmaximum und PSLR bei einem Wert pro Chip. Die Namen öffnen die jeweilige Vorlage. Ein zweiter Versuch zeigt eine Filterbank für zwei orthogonale Zeichen. |
 | Theorie | Acht Kapitel mit Formeln, Herleitung, durchgerechneten Beispielen und Versuchen. Mit Escape lässt sich das Fenster schließen. |
 
-Die Kamera auf einer Karte exportiert deren Inhalt als PNG mit doppelter Pixeldichte. Für vollständige Tabellen und lange Formeln bietet sich ein breites Browserfenster an. **CSV** speichert die Signale der aktuellen Simulation, unabhängig von der sichtbaren Ansicht. Die Filterbank im Codevergleich hat eigene Beispieldaten.
+**Codewort** zeigt über dem Sendesignal die Werte der einzelnen Chips. Bei Barker 13 lautet die Folge `+1 +1 +1 +1 +1 −1 −1 +1 +1 −1 +1 −1 +1`. Reicht der Platz, stehen die Werte direkt über den zugehörigen Pulsabschnitten. Bei schmalen Diagrammen bleibt die gesamte Folge in einer kompakten, bei Bedarf mehrzeiligen Darstellung lesbar. Die Lupe vergrößert den Signalausschnitt. Frank und Zadoff–Chu zeigen stattdessen **Phasen** in Grad. Der lineare Chirp hat kein diskretes Codewort.
+
+Das Logo im Labor führt zurück zur Startseite. In der heruntergeladenen Datei öffnet es die öffentliche Seite in einem neuen Tab. Nur dieser Aufruf benötigt eine Netzverbindung.
+
+Die Kamera auf einer Laborkarte exportiert deren Inhalt als PNG mit doppelter Pixeldichte. Für vollständige Tabellen und lange Formeln bietet sich ein breites Browserfenster an. **CSV** speichert die Signale der aktuellen Simulation, unabhängig von der sichtbaren Ansicht. Die Filterbank im Codevergleich hat eigene Beispieldaten.
 
 Auf kleinen Bildschirmen lassen sich die Parameter über der Simulation aufklappen. Die Sprache und das Farbschema bleiben erhalten, soweit der Browser lokalen Speicher zulässt. Bei gesperrtem Speicher funktioniert das Labor weiter. Die Simulation läuft lokal, ohne Telemetrie und ohne Upload.
 
@@ -54,7 +58,7 @@ Bei komplexen Vorlagen teilen sich Inphase- und Quadraturkomponente die Leistung
 
 ## Vier Versuche
 
-1. **[Die Faltung nachrechnen](https://drlechk.github.io/matchedfilterlab/run.html?code=example#convolution)**. Für die Vorlage (1, 2, −1) und K = 1 ist h = (−1, 2, 1). Am Index 5 liefern die drei Produkte 0,8, 4,2 und 0,8. Die Summe ist 5,8. Der Beginn liegt bei 5 − 2 = 3, also bei 1,5 ms. **Frei simulieren** wechselt von der festen Aufnahme zum einstellbaren Kanal.
+1. **[Die Faltung nachrechnen](https://drlechk.github.io/matchedfilterlab/run.html?code=example#convolution)**. Mit **Start** beginnen und dann **Sollpeak** wählen. Für die Vorlage (1, 2, −1) und K = 1 ist h = (−1, 2, 1). Am Index 5 liefern die drei Produkte 0,8, 4,2 und 0,8. Die Summe ist 5,8. Der Beginn liegt bei 5 − 2 = 3, also bei 1,5 ms. **Frei simulieren** wechselt von der festen Aufnahme zum einstellbaren Kanal.
 2. **[Rechteck und Barker 13 vergleichen](https://drlechk.github.io/matchedfilterlab/run.html?code=b13#comparison)**. Bei gleicher Energie 13 beträgt das größte Nebenmaximum 12 beziehungsweise 1. In der Signalansicht das Rauschen abschalten und einen Abtastwert pro Chip wählen, um denselben Vergleich zu sehen.
 3. **[Pulskompression untersuchen](https://drlechk.github.io/matchedfilterlab/run.html?code=lfm)**. Rauschen ausschalten, Lupe aktivieren, Bandbreite von 10 auf 90 % erhöhen und die Hauptkeule im Betrag des Ausgangs betrachten. Das Spektrum wird breiter und der komprimierte Puls schmaler.
 4. **[Gewinn und Fehlortung trennen](https://drlechk.github.io/matchedfilterlab/run.html?code=b13&snr=-4&seed=42)**. K verdoppeln und den theoretischen Ausgangs-SNR beobachten. Dann SNR absenken und die Rauschfolge mehrmals wechseln. Auch ohne Echo liefert eine Maximumsuche einen Index. Ein Detektor braucht zusätzlich eine geeignete Schwelle.
@@ -134,4 +138,4 @@ Die Version stammt aus `package.json`. Für die nächste Patchversion aktualisie
 
 ## English quick start
 
-Open the [English lab](https://drlechk.github.io/matchedfilterlab/run.html?lang=en) or use **Download HTML** on the landing page. The versioned file runs directly from disk. Choose a waveform, adjust delay, echo amplitude and noise, and read the measured arrival from the peak after subtracting the filter delay. **Convolution** exposes every term, **Spectra** compares two-sided FFT magnitudes and **Code comparison** shows normalized sidelobes. **Theory** contains the complete English guide. Camera buttons save individual panels as PNG. The CSV button exports the full complex sample data.
+Open the [English lab](https://drlechk.github.io/matchedfilterlab/run.html?lang=en) or use **Download HTML** on the landing page. The versioned file runs directly from disk. Choose a waveform, adjust delay, echo amplitude and noise, and read the measured arrival from the peak after subtracting the filter delay. Enable **Codeword** to see chip values or **Phases** for polyphase codes. Press **Play** in **Convolution** to reveal the output step by step. The table exposes every term, **Spectra** compares two-sided FFT magnitudes and **Code comparison** shows normalized sidelobes. **Theory** contains the complete English guide. Camera buttons save individual panels as PNG. The CSV button exports the full complex sample data.

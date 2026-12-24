@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import {
   Radio,
+  RotateCcw,
   AudioLines,
   Activity,
   ScanLine,
@@ -103,7 +104,23 @@ export function Signals({ p, r }: { p: Config; r: Result }) {
     [cursor, move] = useState(-1),
     [time, setTime] = useState(false);
   const [focus, setFocus] = useState(false),
+    [showWord, setShowWord] = useState(true),
     [magnitudes, setMagnitudes] = useState(false);
+  const wordLabel = r.iq ? t("Phasen", "Phases") : t("Codewort", "Codeword");
+  const word =
+    showWord && p.code !== "lfm"
+      ? {
+          label: wordLabel,
+          samples: p.sps,
+          values: seq(r.M / p.sps, (i) => {
+            const [re, im] = r.x[i * p.sps];
+            if (!r.iq) return (re < 0 ? "−" : "+") + Math.abs(re);
+            const degrees =
+              Math.round((Math.atan2(im, re) * 1800) / Math.PI) / 10;
+            return fmt((degrees + 360) % 360, 1) + "°";
+          }),
+        }
+      : undefined;
   const dx = time ? 1 / p.fs : 1;
   function axis(
     lines: Trace[],
@@ -201,11 +218,15 @@ export function Signals({ p, r }: { p: Config; r: Result }) {
         )
       )}
       <Panel
+        className="transmitter"
         title={t("Sendesignal", "Transmitted signal")}
         icon={<Radio />}
         tools={
           <>
             <Legend lines={tx} />
+            {p.code !== "lfm" && (
+              <Toggle label={wordLabel} on={showWord} set={setShowWord} />
+            )}
             <button
               className="zoom omit"
               aria-pressed={focus}
@@ -221,6 +242,7 @@ export function Signals({ p, r }: { p: Config; r: Result }) {
       >
         <Plot
           {...axis(tx, 0, r.M + pad, r.M - 1, "n₁ = ", "violet")}
+          word={word}
           height={150}
         />
       </Panel>
@@ -271,46 +293,72 @@ export function Signals({ p, r }: { p: Config; r: Result }) {
   );
 }
 export function Convolution({ p, r }: Props) {
-  const { t, value } = useText();
-  const [pos, setPos] = useState(r.peak),
-    [playing, play] = useState(false);
-  const last = r.z.length - 1,
-    n = Math.min(pos, last);
-  useEffect(() => {
-    setPos(r.peak);
-    play(false);
-  }, [r]);
-  useEffect(() => {
-    if (!playing) return;
-    const timer = setInterval(
-      () => {
-        setPos((i) => Math.min(last, i + 1));
-      },
-      Math.max(32, Math.min(450, 7000 / last)),
-    );
-    return () => clearInterval(timer);
-  }, [playing, last]);
-  useEffect(() => {
-    if (n === last) play(false);
-  }, [n, last]);
+  const { t, value, fmt } = useText();
+  const [pos, setPos] = useState(-1);
+  const [playing, play] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const last = r.z.length - 1;
+  const n = Math.min(pos, last);
+  const ready = n < 0;
+  const finished = n === last;
   const jump = (i: number) => {
     play(false);
     setPos(i);
   };
+  useLayoutEffect(() => {
+    setPos(-1);
+    play(false);
+  }, [r]);
+  useEffect(() => {
+    if (!playing) return;
+    if (finished) {
+      play(false);
+      return;
+    }
+    const interval = Math.max(32, Math.min(750, 10000 / last)) / speed;
+    const timer = setInterval(
+      () => setPos((i) => Math.min(last, i + 1)),
+      interval,
+    );
+    return () => clearInterval(timer);
+  }, [playing, last, speed, finished, r]);
+
   const shifted = seq(last + 1, (k) => r.h[n - k] ?? zero);
   const products = shifted.map((a, k) => mul(a, r.d[k] ?? zero));
   const sum = products.reduce(add, zero);
   const lines = [
     trace(r.d, r.iq ? "Re d" : "d(k)", "amber"),
-    trace(shifted, r.iq ? "Re h" : "h(n−k)", "violet"),
+    trace(ready ? [] : shifted, r.iq ? "Re h" : "h(n−k)", "violet"),
   ];
   lines[1].step = !r.iq && r.M > 4;
   const prod = [trace(products, r.iq ? "Re p" : "p(k)", "mint")];
   if (r.iq) prod.push(trace(products, "Im p", "blue", "im"));
   const h = [trace(r.h, r.iq ? "Re h" : "h(ℓ)", "violet")];
   if (r.iq) h.push(trace(r.h, "Im h", "blue", "im"));
-  const shade: [number, number] = [Math.max(0, n - r.M + 1), n];
-  const marks = [{ i: n, label: "n = " + n, color: "mint" }];
+  const out = useMemo(
+    () => [
+      trace(r.z, r.iq ? "Re z" : "z(n)", "mint"),
+      ...(r.iq ? [trace(r.z, "Im z", "blue", "im")] : []),
+    ],
+    [r],
+  );
+  const maxInput = Math.max(...r.d.map(abs));
+  const maxWeight = Math.max(...r.h.map(abs));
+  const shade: [number, number] | undefined = ready
+    ? undefined
+    : [Math.max(0, n - r.M + 1), n];
+  const marks = ready
+    ? []
+    : [{ i: n, label: "z(" + n + ") = " + value(sum), color: "mint" }];
+  const seek = ready ? undefined : jump;
+  const reset = t("Zum Anfang", "Reset playback");
+  const label = playing
+    ? "Pause"
+    : ready
+      ? t("Start", "Play")
+      : finished
+        ? t("Wiederholen", "Replay")
+        : t("Weiter", "Resume");
   return (
     <>
       <section className="panel controls">
@@ -318,65 +366,78 @@ export function Convolution({ p, r }: Props) {
           <button
             className="primary"
             onClick={() => {
-              if (n === last) setPos(0);
+              if (ready || finished) setPos(0);
               play(!playing);
             }}
           >
             {playing ? <Pause /> : <Play />}
-            {playing ? t("Pause", "Pause") : t("Start", "Play")}
+            {label}
           </button>
-          <button aria-label="−1" disabled={!n} onClick={() => jump(n - 1)}>
+          <button
+            title={reset}
+            aria-label={reset}
+            disabled={ready}
+            onClick={() => jump(-1)}
+          >
+            <RotateCcw />
+          </button>
+          <button aria-label="−1" disabled={n <= 0} onClick={() => jump(n - 1)}>
             <SkipBack />
           </button>
           <button
             aria-label="+1"
-            disabled={n === last}
+            disabled={ready || finished}
             onClick={() => jump(n + 1)}
           >
             <SkipForward />
           </button>
-          <button onClick={() => jump(r.expected)}>
+          <select
+            aria-label={t("Tempo", "Speed")}
+            value={speed}
+            onChange={(e) => setSpeed(+e.target.value)}
+          >
+            {[0.25, 0.5, 1, 2, 4].map((v) => (
+              <option key={v} value={v}>
+                {fmt(v)}×
+              </option>
+            ))}
+          </select>
+          <button disabled={ready} onClick={() => jump(r.expected)}>
             <Crosshair />
             {t("Sollpeak", "Expected peak")}
           </button>
-          <button onClick={() => jump(r.peak)}>
+          <button disabled={ready} onClick={() => jump(r.peak)}>
             <ScanLine />
             Peak
           </button>
           <b className="mono mint">
-            z({n}) = {value(sum)}
+            {ready ? "z(n) = —" : "z(" + n + ") = " + value(sum)}
           </b>
           <Capture title={t("Faltung", "Convolution")} />
         </div>
         <Range
-          label={t("Auswertezeitpunkt", "Evaluation index") + " n"}
+          label={t("Ausgangswerte", "Output samples")}
           min={0}
-          max={last}
-          v={n}
-          set={jump}
+          max={last + 1}
+          unit={"/ " + (last + 1)}
+          disabled={ready}
+          v={n + 1}
+          set={(count) => jump(count - 1)}
         />
       </section>
-      <Panel
-        title={t("Impulsantwort", "Impulse response")}
-        icon={<Activity />}
-        tools={<Legend lines={h} />}
-      >
-        <Plot height={112} traces={h} unit="ℓ" size={Math.max(2, r.M)} />
-        <p className="caption">
-          h(ℓ) = {p.gain} · x*({r.M - 1} − ℓ)
-        </p>
-      </Panel>
       <Panel
         title={t("Überlagerung", "Overlap")}
         icon={<Layers />}
         tools={<Legend lines={lines} />}
       >
         <Plot
+          size={last + 1}
           traces={lines}
           shade={shade}
-          select={jump}
-          height={150}
+          select={seek}
+          height={138}
           unit="k"
+          limit={Math.max(maxInput, maxWeight)}
         />
       </Panel>
       <Panel
@@ -385,61 +446,96 @@ export function Convolution({ p, r }: Props) {
         icon={<Equal />}
         tools={<Legend lines={prod} />}
       >
-        <Plot traces={prod} shade={shade} select={jump} height={128} unit="k" />
-        <p className="caption">
-          p(k) = d(k) · h({n} − k)　 Σ p(k) = {value(sum)}
+        <Plot
+          traces={prod}
+          reveal={ready ? 0 : undefined}
+          limit={maxInput * maxWeight}
+          shade={shade}
+          select={seek}
+          height={125}
+          unit="k"
+        />
+        <p className="caption mono">
+          {ready
+            ? "p(k) = d(k) · h(n − k)"
+            : (p.fixed
+                ? r.h
+                    .map((_, i) => value(products[n - i] ?? zero))
+                    .map((v, i) => (i && v.startsWith("-") ? "(" + v + ")" : v))
+                    .join(" + ")
+                : "Σ d(k) · h(" + n + " − k)") +
+              " = " +
+              value(sum)}
         </p>
       </Panel>
       <Panel
+        className="convolution-output"
         title={t("Faltungssumme", "Convolution sum")}
         color="mint"
         icon={<Activity />}
         tools={
-          <small>
-            {t(
-              "Zum Verschieben ins Diagramm klicken",
-              "Click the plot to move",
-            )}
-          </small>
+          <>
+            <Legend lines={out} />
+            <small>
+              {ready
+                ? t("Mit Start beginnt die Faltung", "Press Play to start")
+                : finished
+                  ? t("Abgeschlossen", "Complete")
+                  : playing
+                    ? t("Läuft", "Playing")
+                    : t("Pausiert", "Paused")}
+            </small>
+          </>
         }
       >
         <Plot
-          traces={[
-            trace(r.z, r.iq ? "Re z" : "z(n)", "mint"),
-            ...(r.iq ? [trace(r.z, "Im z", "blue", "im")] : []),
-          ]}
+          traces={out}
+          reveal={n + 1}
           markers={marks}
-          select={jump}
+          select={seek}
+          height={155}
         />
       </Panel>
-      <details className="panel">
-        <summary>
-          {t("Alle Summanden", "All terms")} · n = {n}
-        </summary>
-        <div className="table">
-          <table>
-            <thead>
-              <tr>
-                <th>ℓ</th>
-                <th>h(ℓ)</th>
-                <th>d(n−ℓ)</th>
-                <th>h(ℓ) d(n−ℓ)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {r.h.map((a, i) => (
-                <tr key={i}>
-                  <td>{i}</td>
-                  <td>{value(a)}</td>
-                  <td>{value(r.d[n - i] ?? zero)}</td>
-                  <td>{value(products[n - i] ?? zero)}</td>
+      <Panel
+        title={t("Impulsantwort", "Impulse response")}
+        icon={<Activity />}
+        tools={<Legend lines={h} />}
+      >
+        <Plot height={112} traces={h} unit="ℓ" size={Math.max(2, r.M)} />
+        <p className="caption">
+          h(ℓ) = {fmt(p.gain)} · x*({r.M - 1} − ℓ)
+        </p>
+      </Panel>
+      {!ready && (
+        <details className="panel">
+          <summary>
+            {t("Alle Summanden", "All terms")} · n = {n}
+          </summary>
+          <div className="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>ℓ</th>
+                  <th>h(ℓ)</th>
+                  <th>d(n−ℓ)</th>
+                  <th>h(ℓ) d(n−ℓ)</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <Capture title={t("Summanden", "Terms")} />
-      </details>
+              </thead>
+              <tbody>
+                {r.h.map((a, i) => (
+                  <tr key={i}>
+                    <td>{i}</td>
+                    <td>{value(a)}</td>
+                    <td>{value(r.d[n - i] ?? zero)}</td>
+                    <td>{value(products[n - i] ?? zero)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Capture title={t("Summanden", "Terms")} />
+        </details>
+      )}
     </>
   );
 }

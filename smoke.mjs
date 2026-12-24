@@ -42,6 +42,7 @@ try {
   await page.goto(pathToFileURL(resolve("dist/index.html")).href);
   await page.waitForSelector("h1");
   await inspect("home");
+  assert.equal(await page.locator(".capture").count(), 0);
   assert.equal(await page.locator("[download]").getAttribute("download"), file);
   assert.deepEqual(
     await readFile(join("dist", file)),
@@ -53,6 +54,20 @@ try {
   await page.goto(pathToFileURL(join(dir, file)).href);
   await page.waitForSelector("h1");
   await inspect("lab");
+  assert.equal(
+    await page.getAttribute("a.brand", "href"),
+    "https://drlechk.github.io/matchedfilterlab/",
+  );
+  const chips = page.locator(".codeword span");
+  const barker = [..."+++++--++-+-+"].map((sign) =>
+    sign === "+" ? "+1" : "−1",
+  );
+  assert.deepEqual(await chips.allTextContents(), barker);
+  await page.locator(".codeword.aligned").waitFor();
+  const wordToggle = page.getByRole("switch", { name: "Codewort" });
+  await wordToggle.click();
+  assert.equal(await chips.count(), 0);
+  await wordToggle.click();
   async function download(locator, ext) {
     const [item] = await Promise.all([
       page.waitForEvent("download"),
@@ -74,21 +89,60 @@ try {
       assert.equal(bytes.toString("hex", 0, 8), "89504e470d0a1a0a");
   }
   await download(page.locator(".stack .capture").last(), ".png");
+  await download(page.locator(".stack .panel:has(.codeword) .capture"), ".png");
   await download(page.locator(".title button"), ".csv");
   await page.locator(".zoom").click();
   await page.setViewportSize({ width: 1280, height: 800 });
   await inspect("zoom");
+  assert.deepEqual(await chips.allTextContents(), barker);
   await page.locator(".zoom").click();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await inspect("word-mobile");
+  assert.deepEqual(await chips.allTextContents(), barker);
   await page.setViewportSize({ width: 1440, height: 1000 });
   const waveform = page.locator("select").first();
   const tab = (i) => page.locator("nav button").nth(i).click();
+  await waveform.selectOption("m63");
+  assert.equal(await chips.count(), 63);
+  await waveform.selectOption("frank");
+  assert.equal(await chips.nth(9).textContent(), "45°");
+  await waveform.selectOption("lfm");
+  assert.equal(await chips.count(), 0);
   await waveform.selectOption("example");
+  assert.deepEqual(await chips.allTextContents(), ["+1", "+2", "−1"]);
   await tab(1);
-  await page.getByText("z(5) = 5,8", { exact: true }).waitFor();
+  const result = page.locator(".convolution-output");
+  const curve = result.locator("[data-samples]").first();
+  const play = page.locator(".controls .primary");
+  const steps = page.locator(".controls input");
+  assert.equal(await curve.count(), 0);
+  assert.ok(await steps.isDisabled());
+  await result.locator("svg[role=img]").hover();
+  assert.equal(await result.locator(".tooltip").count(), 0);
+  await inspect("ready");
+  await play.click();
+  await result.locator('[data-samples="2"]').waitFor();
+  await play.click();
+  assert.equal(await play.innerText(), "Weiter");
+  assert.ok(Number(await curve.getAttribute("data-samples")) < 6);
+  await page
+    .locator(".controls button")
+    .filter({ hasText: "Sollpeak" })
+    .click();
+  assert.equal(await curve.getAttribute("data-samples"), "6");
+  await result.getByText("z(5) = 5,8", { exact: true }).waitFor();
   await inspect("example");
   await page.locator('button[aria-label="+1"]').click();
   assert.match(await page.innerText(".controls"), /z\(6\)/);
+  await page.locator(".controls select").selectOption("4");
+  await play.click();
+  await result.locator('[data-samples="10"]').waitFor();
+  await page.getByText("Wiederholen", { exact: true }).waitFor();
+  await page.locator('.controls [title="Zum Anfang"]').click();
+  assert.equal(await curve.count(), 0);
+  await play.click();
   await waveform.selectOption("lfm");
+  assert.equal(await curve.count(), 0);
   await page.locator("aside select").last().selectOption("colored");
   await inspect("chirp");
   await tab(2);
@@ -114,6 +168,8 @@ try {
   await page.locator(".mobile").click();
   await waveform.selectOption("custom");
   await page.locator("aside input[type=text]").fill("+-++");
+  await tab(0);
+  assert.deepEqual(await chips.allTextContents(), ["+1", "−1", "+1", "+1"]);
   await inspect("custom");
   assert.deepEqual(errors, []);
 } finally {

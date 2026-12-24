@@ -96,6 +96,9 @@ export function Frame({
       /* optional */
     }
   }, [de, dark]);
+  const offline = location.protocol === "file:";
+  const Brand = nav ? "a" : "div";
+  const home = offline ? "https://drlechk.github.io/matchedfilterlab/" : "./";
   const theme = dark
     ? de
       ? "Hellmodus"
@@ -107,7 +110,16 @@ export function Frame({
     <Language.Provider value={de}>
       <header>
         <div className="bar">
-          <div className="brand">
+          <Brand
+            className="brand"
+            {...(nav
+              ? {
+                  href: home,
+                  title: de ? "Zur Startseite" : "Back to home",
+                  ...(offline ? { target: "_blank", rel: "noreferrer" } : {}),
+                }
+              : {})}
+          >
             <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden>
               <defs>
                 <linearGradient id="l" x2="1" y2="1">
@@ -126,7 +138,7 @@ export function Frame({
               />
             </svg>
             Matched Filter Lab<small>v{pkg.version}</small>
-          </div>
+          </Brand>
           {nav}
           <div className="tools">
             {action}
@@ -251,6 +263,7 @@ export function Range({
   min,
   max,
   step = 1,
+  disabled = false,
   v,
   unit = "",
   set,
@@ -259,6 +272,7 @@ export function Range({
   min: number;
   max: number;
   step?: number;
+  disabled?: boolean;
   v: number;
   unit?: string;
   set: (n: number) => void;
@@ -275,6 +289,7 @@ export function Range({
       <input
         aria-label={label}
         type="range"
+        disabled={disabled}
         min={min}
         max={max}
         step={step}

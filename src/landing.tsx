@@ -9,7 +9,7 @@ import {
   Activity,
   MonitorDown,
 } from "lucide-react";
-import { Frame, Range, useText, Footer, Capture } from "./ui";
+import { Frame, Range, useText, Footer } from "./ui";
 import {
   initial,
   simulate,
@@ -110,7 +110,6 @@ function Home() {
                 <span>{t("Empfangssignal", "Received signal")}</span>
               </h2>
               <small>Barker 13</small>
-              <Capture title={t("Vorschau", "Preview")} />
             </div>
             <Plot
               traces={[
@@ -204,7 +203,6 @@ function Home() {
                       ))
                     )}
                   </svg>
-                  <Capture title={name} />
                 </div>
                 <a
                   href={

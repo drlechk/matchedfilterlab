@@ -9,6 +9,10 @@ export const chapters: Chapter[] = [
         "Wähle im Signalweg einen Code und beobachte die drei Zeitachsen mit dem gemeinsamen Cursor. Violett zeigt die bekannte Vorlage, Orange die Aufnahme und Mint den Filterausgang. Die Abtastzeit ist Tₛ = 1/fₛ. Die Schaltfläche „ms“ wechselt von Indizes zu Zeiten. Das Labor rechnet zeitdiskret im Basisband.",
         "Choose a waveform in Signal path and inspect all three time axes with the linked cursor. Violet shows the known template, orange the recording and mint the filter output. The sample interval is Tₛ = 1/fₛ. Use “ms” to switch from indices to time. The lab uses a discrete-time baseband model.",
       ],
+      [
+        "Über dem Sendesignal steht jeder Chip einmal, auch wenn er mehrere Abtastwerte lang ist. Gestrichelte Linien trennen die Chips, sobald Platz für die direkte Zuordnung ist. Bei Frank und Zadoff–Chu zeigt die Zeile die jeweilige Phase in Grad.",
+        "Each chip appears once above the transmitted signal, even when it spans several samples. Dashed lines separate chips when the labels fit over the waveform. For Frank and Zadoff–Chu the row shows each phase in degrees.",
+      ],
       math`d(n)=A x(n-L)+N(n),\qquad E_x=\sum_{m=0}^{M-1}|x(m)|^2`,
       [
         "Die M Werte x sind außerhalb der Vorlage null. Das Echo hat Amplitude A und erreicht den Empfänger nach L Schritten. N ist additives Rauschen. d bezeichnet die gesamte Aufnahme. Außerhalb der Aufnahme setzt die Rechnung auch d auf null. Die gestrichelten Referenzen zeigen die ungestörten Signalanteile.",
@@ -56,8 +60,8 @@ export const chapters: Chapter[] = [
       ],
       math`z(n)=\sum_k d(k)h(n-k)=K\sum_{m=0}^{M-1} d(n-n_1+m)x^*(m)`,
       [
-        "Verschiebe n mit den Pfeilen, dem Regler oder per Klick in die unteren Diagramme. Bei komplexen Codes zeigt die Überlagerung die Realteile. Die Tabelle und die Summe verwenden die vollständigen komplexen Werte. Der feste Datensatz ist d = (0,2 / −0,1 / 0,2 / 0,8 / 2,1 / −0,8 / −0,1 / 0,1).",
-        "Move n with the arrows, slider or by clicking the lower plots. For complex codes the overlap shows real parts. The table and sum use full complex values. The fixed record is d = (0.2, −0.1, 0.2, 0.8, 2.1, −0.8, −0.1, 0.1).",
+        "Drücke Start. Die Ausgangskurve wächst mit jeder Verschiebung um einen Wert. Pausiere und verschiebe n mit den Pfeilen, dem Regler oder per Klick in die Faltungssumme. Bei komplexen Codes zeigt die Überlagerung die Realteile. Die Tabelle und die Summe verwenden die vollständigen komplexen Werte. Der feste Datensatz ist d = (0,2 / −0,1 / 0,2 / 0,8 / 2,1 / −0,8 / −0,1 / 0,1).",
+        "Press Play. Each shift adds one point to the output. Pause and move n with the arrows, slider or by clicking the convolution sum. For complex codes the overlap shows real parts. The table and sum use full complex values. The fixed record is d = (0.2, −0.1, 0.2, 0.8, 2.1, −0.8, −0.1, 0.1).",
       ],
       math`z(5)=(-1)(-0.8)+2(2.1)+1(0.8)=5.8`,
       [

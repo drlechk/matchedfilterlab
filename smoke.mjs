@@ -25,7 +25,12 @@ try {
   });
   page.setDefaultTimeout(4500);
   async function inspect(name) {
-    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+    });
     if (process.env.SHOTS)
       await page.screenshot({
         path: join(tmpdir(), "mf-" + name + ".png"),
@@ -139,6 +144,23 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   const waveform = page.locator("select").first();
   const tab = (i) => page.locator("nav button").nth(i).click();
+  await tab(1);
+  const graph = page.locator(".signal-flow");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll(".plot svg")].every(
+      (el) => el.viewBox.baseVal.width === el.clientWidth,
+    ),
+  );
+  await inspect("overview");
+  assert.match(await graph.innerText(), /x\(n − 56\)/);
+  assert.match(await graph.innerText(), /x\*\(77 − ℓ\)/);
+  assert.deepEqual(await chips.allTextContents(), barker);
+  await graph.locator("button[aria-expanded]").click();
+  assert.equal(await graph.locator("svg[role=img]").count(), 0);
+  await graph.locator("button[aria-expanded]").click();
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await tab(0);
   await waveform.selectOption("m63");
   assert.equal(await chips.count(), 63);
   await waveform.selectOption("frank");
@@ -148,6 +170,23 @@ try {
   await waveform.selectOption("example");
   assert.deepEqual(await chips.allTextContents(), ["+1", "+2", "−1"]);
   await tab(1);
+  assert.match(await graph.innerText(), /x\(n − 3\)/);
+  assert.match(await graph.innerText(), /x\*\(2 − ℓ\)/);
+  assert.equal(
+    await page
+      .locator(".conv-tx [data-samples]")
+      .first()
+      .getAttribute("data-samples"),
+    "4",
+  );
+  assert.equal(
+    await page
+      .locator(".conv-rx [data-samples]")
+      .first()
+      .getAttribute("data-samples"),
+    "8",
+  );
+  await download(graph.locator(".capture"), ".png");
   const result = page.locator(".convolution-output");
   const curve = result.locator("[data-samples]").first();
   const play = page.locator(".controls .primary");
@@ -201,6 +240,11 @@ try {
   for (let i = 0; i < 4; i++) {
     await tab(i);
     await inspect("mobile" + i);
+    if (i === 1) {
+      assert.ok(await graph.locator(".flow-compact").isVisible());
+      assert.ok(!(await graph.locator(".flow-wide").isVisible()));
+      assert.match(await graph.innerText(), /Colored/);
+    }
   }
   await page.locator(".mobile").click();
   await waveform.selectOption("custom");

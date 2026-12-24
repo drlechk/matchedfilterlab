@@ -55,6 +55,10 @@ export const chapters: Chapter[] = [
     title: ["Faltung von Hand", "Convolution by hand"],
     body: [
       [
+        "Im Signalfluss führt der Kanal das verzögerte und skalierte Sendesignal zum Addierer. Dort kommt N(n) hinzu. Die orange Kurve zeigt den Empfang d(n), die gestrichelte Kurve das ungestörte Echo. Der gestrichelte Zweig im Graphen zeigt, wie die bekannte Vorlage x(n) die Filtergewichte festlegt. Die Schattierung im Empfangsdiagramm markiert die gerade verwendeten Werte.",
+        "In the signal flow diagram, the channel sends a delayed and scaled copy of the transmitted signal to the adder. Noise N(n) is added there. The orange trace shows the recording d(n) and the dashed trace shows the clean echo. The dashed branch in the diagram shows how the known template x(n) determines the filter weights. The shaded region in the received signal identifies the samples in use.",
+      ],
+      [
         "Wähle (1, 2, −1) und öffne die Faltung. Bei K = 1 lautet die Impulsantwort (−1, 2, 1). Im Überlagerungsdiagramm läuft k entlang der Aufnahme. Das Filter wird für die Faltung nochmals gespiegelt und um n verschoben. Die markierte Fläche zeigt das aktuelle Fenster.",
         "Select (1, 2, −1) and open Convolution. For K = 1 the impulse response is (−1, 2, 1). In the overlap plot, k runs through the recording. Convolution reverses the filter again and shifts it by n. The shaded region is the current window.",
       ],

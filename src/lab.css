@@ -204,9 +204,26 @@ p {
   color: var(--sub);
   line-height: 1.65;
 }
-.warn {
+.signal-status {
+  display: grid;
+  align-items: center;
   color: var(--amber);
   font-size: 13px;
+  line-height: 1.5;
+  margin-block: -4px;
+}
+/* Reserve the tallest localized message, including wrapped lines. */
+.signal-status > span {
+  grid-area: 1 / 1;
+}
+.signal-status [aria-hidden="true"] {
+  visibility: hidden;
+}
+.signal-status .delta {
+  display: inline-block;
+  min-width: 10ch;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .row {
   flex-wrap: wrap;

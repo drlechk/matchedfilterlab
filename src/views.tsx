@@ -199,24 +199,27 @@ export function Signals({ p, r }: { p: Config; r: Result }) {
   return (
     <>
       <Metrics p={p} r={r} />
-      {p.amplitude === 0 ? (
-        <p className="warn">
+      <div className="signal-status" role="status">
+        <span aria-hidden={p.amplitude !== 0}>
           {t(
             "Kein Echo. Der größte Betrag allein beweist keinen Empfang.",
             "No echo. The largest magnitude alone does not establish detection.",
           )}
-        </p>
-      ) : (
-        r.estimate !== p.delay && (
-          <p className="warn">
-            {t(
-              "Das Maximum liegt neben dem Sollpeak. Schätzfehler",
-              "The maximum misses the expected peak. Estimation error",
-            )}{" "}
-            ΔL = {r.estimate - p.delay}
-          </p>
-        )
-      )}
+        </span>
+        <span aria-hidden={p.amplitude === 0 || r.estimate === p.delay}>
+          {t(
+            "Das Maximum liegt neben dem Sollpeak. Schätzfehler",
+            "The maximum misses the expected peak. Estimation error",
+          )}{" "}
+          <span className="delta">ΔL = {r.estimate - p.delay}</span>
+        </span>
+        <span
+          className="muted"
+          aria-hidden={p.amplitude === 0 || r.estimate !== p.delay}
+        >
+          {t("Maximum am Sollpeak", "Maximum at the expected peak")} · ΔL = 0
+        </span>
+      </div>
       <Panel
         className="transmitter"
         title={t("Sendesignal", "Transmitted signal")}

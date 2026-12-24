@@ -54,6 +54,37 @@ try {
   await page.goto(pathToFileURL(join(dir, file)).href);
   await page.waitForSelector("h1");
   await inspect("lab");
+  async function checkSignalPositions() {
+    const positions = () =>
+      page
+        .locator(".stack .plot")
+        .evaluateAll((plots) =>
+          plots.map(
+            (plot) => plot.getBoundingClientRect().top + window.scrollY,
+          ),
+        );
+    const start = await positions();
+    assert.equal(start.length, 3);
+    const snr = page.locator('aside input[aria-label^="SNR"]');
+    const echo = page.locator('aside input[aria-label^="Echo"]');
+    const message = page.locator(".signal-status");
+    for (const [slider, key, pattern] of [
+      [snr, "Home", /ΔL = 66/],
+      [echo, "Home", /Kein Echo|No echo/],
+      [echo, "End", /ΔL = 66/],
+      [snr, "End", /ΔL = 0/],
+    ]) {
+      await slider.press(key);
+      assert.match(await message.innerText(), pattern);
+      assert.deepEqual(
+        await positions(),
+        start,
+        "Signal plots moved after a status change",
+      );
+    }
+    await page.locator("aside .heading .omit").click();
+  }
+  await checkSignalPositions();
   assert.equal(
     await page.getAttribute("a.brand", "href"),
     "https://drlechk.github.io/matchedfilterlab/",
@@ -99,6 +130,12 @@ try {
   await page.setViewportSize({ width: 375, height: 812 });
   await inspect("word-mobile");
   assert.deepEqual(await chips.allTextContents(), barker);
+  await page.locator(".mobile").click();
+  await checkSignalPositions();
+  await page.locator(".language").click();
+  await checkSignalPositions();
+  await page.locator(".language").click();
+  await page.locator(".mobile").click();
   await page.setViewportSize({ width: 1440, height: 1000 });
   const waveform = page.locator("select").first();
   const tab = (i) => page.locator("nav button").nth(i).click();

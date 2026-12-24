@@ -59,6 +59,13 @@ try {
   await page.goto(pathToFileURL(join(dir, file)).href);
   await page.waitForSelector("h1");
   await inspect("lab");
+  const graph = page.locator(".signal-flow");
+  assert.ok(await graph.locator(".flow-wide").isVisible());
+  assert.match(await graph.innerText(), /Barker 13 · M = 78/);
+  const delay = page.locator('aside input[aria-label="Verzögerung L"]');
+  await delay.press("ArrowRight");
+  assert.match(await graph.innerText(), /x\(n − 57\)/);
+  await delay.press("ArrowLeft");
   async function checkSignalPositions() {
     const positions = () =>
       page
@@ -134,6 +141,7 @@ try {
   await page.locator(".zoom").click();
   await page.setViewportSize({ width: 375, height: 812 });
   await inspect("word-mobile");
+  assert.ok(await graph.locator(".flow-compact").isVisible());
   assert.deepEqual(await chips.allTextContents(), barker);
   await page.locator(".mobile").click();
   await checkSignalPositions();
@@ -145,7 +153,6 @@ try {
   const waveform = page.locator("select").first();
   const tab = (i) => page.locator("nav button").nth(i).click();
   await tab(1);
-  const graph = page.locator(".signal-flow");
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.waitForFunction(() =>
     [...document.querySelectorAll(".plot svg")].every(

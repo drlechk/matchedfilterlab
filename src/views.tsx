@@ -214,6 +214,7 @@ export function Signals({ p, r }: { p: Config; r: Result }) {
     });
   return (
     <>
+      <SignalFlow p={p} length={r.M} />
       <Metrics p={p} r={r} />
       <div className="signal-status" role="status">
         <span aria-hidden={p.amplitude !== 0}>
